@@ -131,6 +131,10 @@ async function clone(b) {
 
 async function pages(port) { return (await http(port, '/json/list')).filter((t) => t.type === 'page'); }
 async function newTab(port, url = 'about:blank') {
+  // reuse a leftover blank tab (startup tab, abandoned open) instead of piling up new ones
+  // ponytail: two agents opening at the same instant can grab the same blank tab
+  const blank = url === 'about:blank' && (await pages(port)).find((p) => p.url === 'about:blank');
+  if (blank) return blank;
   let t = await http(port, '/json/new?' + encodeURI(url), 'PUT');
   if (typeof t === 'string') t = await http(port, '/json/new?' + encodeURI(url)); // old builds want GET
   if (!t.id) throw new Fail('could not open a tab: ' + t);
